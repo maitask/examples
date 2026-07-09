@@ -42,6 +42,7 @@ curl -sS http://localhost:8001/health | jq
 | Workflow | [Simple Data Processing](workflows/simple-data-processing.md) | [简易数据处理](workflows/simple-data-processing_zh-CN.md) |
 | Workflow | [CSV Processing Pipeline](workflows/csv-processing-pipeline.md) | [CSV 处理流水线](workflows/csv-processing-pipeline_zh-CN.md) |
 | Workflow | [Web Data Collection](workflows/web-data-collection.md) | [Web 数据采集](workflows/web-data-collection_zh-CN.md) |
+| Workflow | [Intelligence Briefing to Telegram](workflows/intelligence-briefing.md) | [情报简报推送到 Telegram](workflows/intelligence-briefing_zh-CN.md) |
 | Package | [Email Notifications](packages/email-notifications.md) | [邮件通知](packages/email-notifications_zh-CN.md) |
 | Data Processing | [Customer Scoring](data-processing/customer-scoring.md) | [客户评分](data-processing/customer-scoring_zh-CN.md) |
 | Automation | [Monitoring and Alerts](automation/monitoring-alerts.md) | [监控与告警](automation/monitoring-alerts_zh-CN.md) |
