@@ -1,8 +1,8 @@
-# 情报简报推送到 Telegram
+# Hacker News 日报推送到 Telegram
 
 [English](intelligence-briefing.md) | [中文](intelligence-briefing_zh-CN.md)
 
-从 Hacker News 定时生成情报简报，使用 OpenAI 兼容供应商进行分析与翻译，并通过已保存的 Telegram 输出适配器投递到频道。
+从 Hacker News 定时生成可发布的日报，使用 OpenAI 兼容模型撰写，并通过已保存的 Telegram 适配器投递到频道。
 
 ## 范围
 
@@ -15,7 +15,7 @@
 ```text
 Schedule
   -> Hacker News Crawler
-  -> Intelligence Briefing
+  -> Hacker News 日报
   -> Telegram output adapter
 ```
 

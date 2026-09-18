@@ -1,8 +1,8 @@
-# Intelligence Briefing to Telegram
+# Hacker News Daily to Telegram
 
 [English](intelligence-briefing.md) | [中文](intelligence-briefing_zh-CN.md)
 
-Generate a recurring intelligence briefing from Hacker News, analyze it with an OpenAI-compatible provider, and deliver the result through a saved Telegram output adapter.
+Generate a published Hacker News Daily from current stories, write it with an OpenAI-compatible model, and deliver the result through a saved Telegram adapter.
 
 ## Scope
 
@@ -15,7 +15,7 @@ Generate a recurring intelligence briefing from Hacker News, analyze it with an 
 ```text
 Schedule
   -> Hacker News Crawler
-  -> Intelligence Briefing
+  -> Hacker News Daily
   -> Telegram output adapter
 ```
 
