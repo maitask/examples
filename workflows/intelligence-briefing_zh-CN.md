@@ -19,15 +19,13 @@ Schedule
   -> Telegram output adapter
 ```
 
+控制台模板名称为 **Hacker News Daily**。有官方包 schema 时，通过表单配置节点，而不是手写 JSON。
+
 ## Hacker News 节点
 
-Package：
+Package：`@maitask/hackernews-crawler`
 
-```text
-@maitask/hackernews-crawler
-```
-
-Input：
+输入模式：static。
 
 ```json
 {
@@ -39,64 +37,44 @@ Input：
 }
 ```
 
-## Intelligence Briefing 节点
+## Hacker News 日报节点
 
-Package：
-
-```text
-@maitask/intelligence-briefing
-```
+Package：`@maitask/intelligence-briefing`
 
 输入模式：upstream。
-
-Config：
 
 ```json
 {
   "analysis": {
     "profile": "forecast",
     "targetLanguage": "zh-CN",
-    "depth": "standard",
-    "focus": [
-      "technology adoption",
-      "economic impact",
-      "risk signals",
-      "second-order effects"
-    ]
+    "depth": "standard"
   },
   "selection": {
-    "maxItems": 8,
-    "minScore": 80
-  },
-  "dedupe": {
-    "windowHours": 72,
-    "seen": []
+    "maxItems": 5
   },
   "output": {
+    "product": "hacker_news_daily",
     "format": "channel_message",
     "maxCharacters": 3500,
     "includeSources": true
+  },
+  "ai": {
+    "enabled": true,
+    "provider": "openai_compatible",
+    "model": "provider-model",
+    "baseUrl": "https://provider.example.com/v1"
   }
 }
 ```
 
-Options：
+API key 通过节点表单、Plane secrets 或 Runtime context 注入，不写入示例或包元数据。开启 AI 撰写时，包在模型失败时直接失败，不会改发摘录式残稿。
 
-```json
-{
-  "apiKey": "openai-compatible-api-key",
-  "baseUrl": "https://provider.example.com/v1",
-  "model": "provider-model",
-  "temperature": 0.2,
-  "maxTokens": 1800
-}
-```
-
-真实凭据应通过 Plane secrets 或 Runtime context 注入，不写入示例、包元数据或仓库文件。
+发布正文是面向读者的文章：日期标题、导语、编号条目，以及每条的来源 URL。不含执行状态、生成时间、信号强度或「需要 AI 分析」这类提示。
 
 ## Telegram 适配器
 
-创建已保存的用户适配器：
+创建已保存的用户适配器。Telegram 默认使用 HTML。
 
 ```json
 {
@@ -104,34 +82,28 @@ Options：
   "config": {
     "bot_token": "telegram-bot-token",
     "chat_id": "-1000000000000",
-    "parse_mode": "none",
+    "parse_mode": "HTML",
     "disable_web_page_preview": true,
-    "disable_notification": false,
-    "include_result": true,
-    "max_chars": 3900
+    "include_result": true
   }
 }
 ```
 
-将 Intelligence Briefing 节点连接到 Adapter 节点，并选择已保存的 Telegram 适配器。
+保持 `include_execution_header` 关闭或未设置。Plane 只发送已发布的日报正文，省略适配器标题、状态和生成时间。
+
+将日报节点连接到 Adapter 节点，并选择已保存的 Telegram 适配器。
 
 ## 计划任务
 
-为工作流创建普通 cron 计划，例如：
-
-```text
-0 9 * * *
-```
-
-时区应与频道目标受众的工作时区一致。
+为工作流创建普通 cron 计划，例如 `0 9 * * *`，时区与频道受众一致。
 
 ## 去重
 
-`@maitask/intelligence-briefing` 会返回 `data.nextDedupeState`。如果需要跨运行去重，需要保存该值并在下一次运行传入 `dedupe.seen`。如果没有持久化状态，包仍会进行单次运行内去重，并过滤显式传入的 `dedupe.seen` key。
+`@maitask/intelligence-briefing` 会返回 `data.nextDedupeState`。跨运行去重需要保存该值，并在下次运行传入 `dedupe.seen`。没有持久化状态时，包仍会做单次运行内去重。
 
 ## 验证
 
-- Hacker News 节点返回 `success: true`。
-- Intelligence Briefing 节点返回 `data.briefing.message`。
-- Telegram 适配器投递结果记录在执行输出元数据中。
-- 频道收到一条包含来源链接的简洁简报消息。
+- 爬虫节点返回 `success: true`。
+- 日报节点返回 `metadata.channel_message`（以及 `data.briefing.message`）作为发布稿，并包含来源 URL。
+- Telegram 投递结果记录在执行输出元数据中。
+- 频道只收到一篇文章，开头不应是适配器标题、`状态` 或 `生成时间`。

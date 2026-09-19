@@ -12,8 +12,6 @@
 - `plane`：控制面（认证、包元数据、编排、credits/payments）
 - `plane-frontend`：基于 Plane/Runtime API 的控制台 UI
 
-能力基线：已于 2026-03-08 对照 `../runtime`、`../plane`、`../plane-frontend` 校对。
-
 ## 能力边界
 
 - 当前 Runtime 构建仅支持通过注册表包名安装包。
@@ -23,16 +21,15 @@
 
 ## 环境基线
 
-1. Runtime API：`http://localhost:8080`
-2. Plane API：`http://localhost:8001`
-3. Plane Frontend（可选）：`http://localhost:3000`
-4. 工具：`curl`、`jq`
+使用 `scripts/start-local-with-development-data.sh` 在开发数据上启动本地 Plane 和控制台。默认地址：
 
-健康检查：
+1. Plane API：`http://127.0.0.1:8001`
+2. Plane Frontend：`http://127.0.0.1:3000`
+
+独立的 Runtime 包验证使用 Runtime CLI；不要把本地 Runtime HTTP 监听当成生产执行路径。
 
 ```bash
-curl -sS http://localhost:8080/health | jq
-curl -sS http://localhost:8001/health | jq
+curl -sS http://127.0.0.1:8001/health | jq
 ```
 
 ## 示例索引
@@ -50,15 +47,13 @@ curl -sS http://localhost:8001/health | jq
 
 ## Scoped 包名说明
 
-官方包使用 scoped 名称，例如 `@maitask/csv-parser`。
-
-通过 Runtime HTTP 路由调用时，需要将 `/` 编码为 `%2F`：
+官方包使用 scoped 名称，例如 `@maitask/csv-parser`。独立的 Runtime 检查使用 CLI：
 
 ```bash
-PKG='@maitask%2Fcsv-parser'
-curl -sS -X POST "http://localhost:8080/packages/${PKG}/execute" \
-  -H 'Content-Type: application/json' \
-  -d '{"input":{"text":"name,age\nAlice,30"}}' | jq
+cd runtime
+printf '%s' '{"text":"name,age\nAlice,30"}' \
+  | MAITASK_PACKAGES_DIR=../packages \
+    cargo run --locked -- run @maitask/csv-parser
 ```
 
 ## 变更策略

@@ -12,8 +12,6 @@ These examples are aligned with the current responsibilities of:
 - `plane`: control plane (auth, package metadata, orchestration, credits/payments)
 - `plane-frontend`: console UI on top of Plane/Runtime APIs
 
-Validation baseline: reviewed against `../runtime`, `../plane`, and `../plane-frontend` on 2026-03-08.
-
 ## Capability Boundaries
 
 - Runtime package install supports registry package names only in this build.
@@ -23,16 +21,17 @@ Validation baseline: reviewed against `../runtime`, `../plane`, and `../plane-fr
 
 ## Environment Baseline
 
-1. Runtime API: `http://localhost:8080`
-2. Plane API: `http://localhost:8001`
-3. Plane Frontend (optional): `http://localhost:3000`
-4. Tools: `curl`, `jq`
+Start local Plane and the console against development data with
+`scripts/start-local-with-development-data.sh`. Default URLs:
 
-Health checks:
+1. Plane API: `http://127.0.0.1:8001`
+2. Plane Frontend: `http://127.0.0.1:3000`
+
+Isolated Runtime package runs use the Runtime CLI; do not treat a local Runtime
+HTTP listener as the production execution path.
 
 ```bash
-curl -sS http://localhost:8080/health | jq
-curl -sS http://localhost:8001/health | jq
+curl -sS http://127.0.0.1:8001/health | jq
 ```
 
 ## Example Index
@@ -50,15 +49,14 @@ curl -sS http://localhost:8001/health | jq
 
 ## Naming Note for Scoped Packages
 
-Official packages use scoped names such as `@maitask/csv-parser`.
-
-When calling Runtime HTTP routes with package names, URL-encode `/` as `%2F`:
+Official packages use scoped names such as `@maitask/csv-parser`. Isolated
+Runtime checks use the CLI:
 
 ```bash
-PKG='@maitask%2Fcsv-parser'
-curl -sS -X POST "http://localhost:8080/packages/${PKG}/execute" \
-  -H 'Content-Type: application/json' \
-  -d '{"input":{"text":"name,age\nAlice,30"}}' | jq
+cd runtime
+printf '%s' '{"text":"name,age\nAlice,30"}' \
+  | MAITASK_PACKAGES_DIR=../packages \
+    cargo run --locked -- run @maitask/csv-parser
 ```
 
 ## Change Policy

@@ -2,7 +2,7 @@
 
 [English](intelligence-briefing.md) | [中文](intelligence-briefing_zh-CN.md)
 
-Generate a published Hacker News Daily from current stories, write it with an OpenAI-compatible model, and deliver the result through a saved Telegram adapter.
+Generate a published Hacker News Daily from current stories, write it with an OpenAI-compatible model, and deliver the article through a saved Telegram adapter.
 
 ## Scope
 
@@ -19,15 +19,13 @@ Schedule
   -> Telegram output adapter
 ```
 
+The console template is **Hacker News Daily**. Configure package options through the schema forms rather than raw JSON when the schema is present.
+
 ## Hacker News Node
 
-Package:
+Package: `@maitask/hackernews-crawler`
 
-```text
-@maitask/hackernews-crawler
-```
-
-Input:
+Input mode: static.
 
 ```json
 {
@@ -39,64 +37,44 @@ Input:
 }
 ```
 
-## Intelligence Briefing Node
+## Hacker News Daily Node
 
-Package:
-
-```text
-@maitask/intelligence-briefing
-```
+Package: `@maitask/intelligence-briefing`
 
 Input mode: upstream.
-
-Config:
 
 ```json
 {
   "analysis": {
     "profile": "forecast",
     "targetLanguage": "zh-CN",
-    "depth": "standard",
-    "focus": [
-      "technology adoption",
-      "economic impact",
-      "risk signals",
-      "second-order effects"
-    ]
+    "depth": "standard"
   },
   "selection": {
-    "maxItems": 8,
-    "minScore": 80
-  },
-  "dedupe": {
-    "windowHours": 72,
-    "seen": []
+    "maxItems": 5
   },
   "output": {
+    "product": "hacker_news_daily",
     "format": "channel_message",
     "maxCharacters": 3500,
     "includeSources": true
+  },
+  "ai": {
+    "enabled": true,
+    "provider": "openai_compatible",
+    "model": "provider-model",
+    "baseUrl": "https://provider.example.com/v1"
   }
 }
 ```
 
-Options:
+Provide the API key through the node form, Plane secrets, or Runtime context. Do not store provider keys in examples or package metadata. When AI writing is enabled, the package fails instead of publishing an extractive stub.
 
-```json
-{
-  "apiKey": "openai-compatible-api-key",
-  "baseUrl": "https://provider.example.com/v1",
-  "model": "provider-model",
-  "temperature": 0.2,
-  "maxTokens": 1800
-}
-```
-
-Use Plane secrets or runtime context for real credentials. Do not store provider keys in workflow examples or package metadata.
+The published `message` is the reader-facing article: dated title, short lede, numbered stories, and a source URL for every story. It does not include execution status, generation time, signal-strength labels, or AI-availability notices.
 
 ## Telegram Adapter
 
-Create a saved user adapter:
+Create a saved user adapter. Telegram HTML is the default parse mode.
 
 ```json
 {
@@ -104,34 +82,28 @@ Create a saved user adapter:
   "config": {
     "bot_token": "telegram-bot-token",
     "chat_id": "-1000000000000",
-    "parse_mode": "none",
+    "parse_mode": "HTML",
     "disable_web_page_preview": true,
-    "disable_notification": false,
-    "include_result": true,
-    "max_chars": 3900
+    "include_result": true
   }
 }
 ```
 
-Connect the Intelligence Briefing node to an Adapter node and select the saved Telegram adapter.
+Leave `include_execution_header` unset or `false`. Plane sends the published Daily article and omits adapter title, status, and generated time.
+
+Connect the Daily node to an Adapter node and select the saved Telegram adapter.
 
 ## Schedule
 
-Use a normal cron schedule for the workflow, for example:
-
-```text
-0 9 * * *
-```
-
-Set the timezone to the channel audience's operating timezone.
+Use a normal cron schedule, for example `0 9 * * *`, in the channel audience's timezone.
 
 ## Deduplication
 
-`@maitask/intelligence-briefing` returns `data.nextDedupeState`. Store that value if the workflow needs cross-run duplicate suppression. Without stored state, the package still performs in-run deduplication and can filter explicitly supplied `dedupe.seen` keys.
+`@maitask/intelligence-briefing` returns `data.nextDedupeState`. Persist that value for cross-run suppression and pass it back as `dedupe.seen`. Without stored state, the package still deduplicates inside a single run.
 
 ## Verification
 
-- The Hacker News node returns `success: true`.
-- The Intelligence Briefing node returns `data.briefing.message`.
-- The Telegram adapter delivery result is recorded in the execution output metadata.
-- The channel receives one concise briefing message with source links.
+- The crawler node returns `success: true`.
+- The Daily node returns `metadata.channel_message` (and `data.briefing.message`) as the published article, with source URLs.
+- The Telegram delivery result is recorded in execution output metadata.
+- The channel receives one article. It must not start with an adapter title, `状态`, or `生成时间`.
