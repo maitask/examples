@@ -24,14 +24,14 @@ These examples are aligned with the current responsibilities of:
 Start local Plane and the console against development data with
 `scripts/start-local-with-development-data.sh`. Default URLs:
 
-1. Plane API: `http://127.0.0.1:8001`
-2. Plane Frontend: `http://127.0.0.1:3000`
+1. Plane API: `http://127.0.0.1:18181`
+2. Plane Frontend: `http://127.0.0.1:18180`
 
 Isolated Runtime package runs use the Runtime CLI; do not treat a local Runtime
 HTTP listener as the production execution path.
 
 ```bash
-curl -sS http://127.0.0.1:8001/health | jq
+curl -sS http://127.0.0.1:18181/health | jq
 ```
 
 ## Example Index

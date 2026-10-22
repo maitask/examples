@@ -23,13 +23,13 @@
 
 使用 `scripts/start-local-with-development-data.sh` 在开发数据上启动本地 Plane 和控制台。默认地址：
 
-1. Plane API：`http://127.0.0.1:8001`
-2. Plane Frontend：`http://127.0.0.1:3000`
+1. Plane API：`http://127.0.0.1:18181`
+2. Plane Frontend：`http://127.0.0.1:18180`
 
 独立的 Runtime 包验证使用 Runtime CLI；不要把本地 Runtime HTTP 监听当成生产执行路径。
 
 ```bash
-curl -sS http://127.0.0.1:8001/health | jq
+curl -sS http://127.0.0.1:18181/health | jq
 ```
 
 ## 示例索引
