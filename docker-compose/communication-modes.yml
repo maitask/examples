@@ -3,7 +3,7 @@
 # Runtime is not defined in this Compose file. Install Runtime from a native
 # binary release and expose HTTP/gRPC on the host or on an internal network:
 #
-#   RUNTIME_HTTP_URL=http://host.docker.internal:8080
+#   RUNTIME_HTTP_URLS=http://host.docker.internal:18182
 #   RUNTIME_GRPC_URLS=http://host.docker.internal:50051
 #
 # Then start this stack for Plane, Frontend, PostgreSQL, and Redis.
@@ -15,19 +15,19 @@ services:
     image: maitask/plane:latest
     container_name: maitask-plane
     environment:
-      SERVER_ADDRESS: 0.0.0.0:8001
+      SERVER_ADDRESS: 0.0.0.0:18181
       DATABASE_URL: postgresql://postgres:password@postgres:5432/maitask
       REDIS_URL: redis://redis:6379
       JWT_SECRET: replace-with-a-random-secret-at-least-32-chars
       SERVICE_AUTH_ENABLED: "true"
       SERVICE_SECRETS: runtime:runtime-shared-secret
-      RUNTIME_HTTP_URL: ${RUNTIME_HTTP_URL:-http://host.docker.internal:8080}
+      RUNTIME_HTTP_URLS: ${RUNTIME_HTTP_URLS:-http://host.docker.internal:18182}
       RUNTIME_GRPC_URLS: ${RUNTIME_GRPC_URLS:-http://host.docker.internal:50051}
       RUST_LOG: info,maitask_plane=debug
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8001:8001"
+      - "18181:18181"
     depends_on:
       postgres:
         condition: service_healthy
@@ -42,7 +42,7 @@ services:
     environment:
       VITE_PLANE_API_URL: /api
     ports:
-      - "3000:80"
+      - "18180:80"
     depends_on:
       - plane
     networks:
