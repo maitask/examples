@@ -4,7 +4,7 @@
 # binary release and expose HTTP/gRPC on the host or on an internal network:
 #
 #   RUNTIME_HTTP_URLS=http://host.docker.internal:18182
-#   RUNTIME_GRPC_URLS=http://host.docker.internal:50051
+#   RUNTIME_GRPC_URLS=http://host.docker.internal:18192
 #
 # Then start this stack for Plane, Frontend, PostgreSQL, and Redis.
 
@@ -22,7 +22,7 @@ services:
       SERVICE_AUTH_ENABLED: "true"
       SERVICE_SECRETS: runtime:runtime-shared-secret
       RUNTIME_HTTP_URLS: ${RUNTIME_HTTP_URLS:-http://host.docker.internal:18182}
-      RUNTIME_GRPC_URLS: ${RUNTIME_GRPC_URLS:-http://host.docker.internal:50051}
+      RUNTIME_GRPC_URLS: ${RUNTIME_GRPC_URLS:-http://host.docker.internal:18192}
       RUST_LOG: info,maitask_plane=debug
     extra_hosts:
       - "host.docker.internal:host-gateway"
