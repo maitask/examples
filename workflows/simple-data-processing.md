@@ -6,24 +6,25 @@ Minimal Runtime smoke test using one parser and one output adapter.
 
 ## Scope
 
-- Uses Runtime HTTP API only (`:8080`)
+- Uses Runtime HTTP API only (`:18182`)
 - Verifies package execution + output adapter write path
 - No Plane auth, billing, or frontend dependencies
 
 ## Prerequisites
 
 ```bash
-RUNTIME_URL="http://localhost:8080"
+RUNTIME_URL="http://127.0.0.1:18182"
+OUTPUT_ROOT="${MAITASK_OUTPUT_ADAPTER_ROOT:-${TMPDIR:-/tmp}/maitask-output}"
 CSV_PKG='@maitask/csv-parser'
 CSV_PKG_URL='@maitask%2Fcsv-parser'
 ```
 
-Install package:
+When `SERVICE_AUTH_ENABLED=true`, include the four service HMAC headers (`X-Service-ID`, `X-Timestamp`, `X-Request-Nonce`, `X-Signature`) on direct Runtime HTTP calls, or execute packages through Plane (`http://127.0.0.1:18181`).
+
+Check package availability on Runtime:
 
 ```bash
-curl -sS -X POST "${RUNTIME_URL}/packages/install" \
-  -H 'Content-Type: application/json' \
-  -d "{\"package\":\"${CSV_PKG}\"}" | jq
+curl -sS "${RUNTIME_URL}/packages/${CSV_PKG_URL}" | jq
 ```
 
 ## Steps
@@ -43,20 +44,22 @@ curl -sS -X POST "${RUNTIME_URL}/packages/${CSV_PKG_URL}/execute" \
   > /tmp/simple_parse_response.json
 ```
 
-2. Persist the execution response to local file via adapter endpoint.
+2. Persist the execution response under Runtime's configured file adapter root (`reports/maitask-simple-output.json`).
 
 ```bash
 curl -sS -X POST "${RUNTIME_URL}/output" \
   -H 'Content-Type: application/json' \
-  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/simple_parse_response.json),\"config\":{\"path\":\"/tmp/maitask-simple-output.json\",\"format\":\"json_pretty\"}}" \
-  | jq
+  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/simple_parse_response.json),\"config\":{\"path\":\"reports/maitask-simple-output.json\",\"format\":\"json\"}}" \
+  > /tmp/simple_output_response.json
+jq . /tmp/simple_output_response.json
 ```
 
 ## Verification
 
 ```bash
-jq -e '.success == true' /tmp/simple_parse_response.json
-jq -e '.success == true' /tmp/maitask-simple-output.json
+jq -e '.success == true and .data.output.success == true' /tmp/simple_parse_response.json
+jq -e '.success == true and .data.status == "sent"' /tmp/simple_output_response.json
+jq -e '.success == true and .data.output.success == true' "${OUTPUT_ROOT}/reports/maitask-simple-output.json"
 ```
 
 ## Limits

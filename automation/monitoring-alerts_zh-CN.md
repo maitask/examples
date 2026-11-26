@@ -14,12 +14,15 @@
 ## 前置条件
 
 ```bash
-RUNTIME_URL="http://localhost:8080"
+RUNTIME_URL="http://127.0.0.1:18182"
+OUTPUT_ROOT="${MAITASK_OUTPUT_ADAPTER_ROOT:-${TMPDIR:-/tmp}/maitask-output}"
 VALIDATOR_PKG='@maitask/data-validator'
 VALIDATOR_PKG_URL='@maitask%2Fdata-validator'
 SLACK_PKG_URL='@maitask%2Fslack-notifier'
 EMAIL_PKG_URL='@maitask%2Femail-sender'
 ```
+
+若启用了 `SERVICE_AUTH_ENABLED=true`，直接调用 Runtime HTTP API 需携带四个服务签名头（`X-Service-ID`、`X-Timestamp`、`X-Request-Nonce`、`X-Signature`），或在受鉴权部署中通过 Plane（`http://127.0.0.1:18181`）发起执行。
 
 可选凭据：
 
@@ -28,14 +31,12 @@ export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
 export SENDGRID_API_KEY="<your-sendgrid-api-key>"
 ```
 
-安装所需包：
+检查所需包：
 
 ```bash
-for pkg in '@maitask/data-validator' '@maitask/slack-notifier' '@maitask/email-sender'; do
-  curl -sS -X POST "${RUNTIME_URL}/packages/install" \
-    -H 'Content-Type: application/json' \
-    -d "{\"package\":\"${pkg}\"}" | jq
- done
+for pkg in '%40maitask%2Fdata-validator' '%40maitask%2Fslack-notifier' '%40maitask%2Femail-sender'; do
+  curl -sS "${RUNTIME_URL}/packages/${pkg}" | jq
+done
 ```
 
 ## 步骤
@@ -68,13 +69,14 @@ jq -n \
   > /tmp/monitor_alert_payload.json
 ```
 
-4. 持久化告警载荷。
+4. 在 Runtime 配置的文件输出根目录下持久化告警载荷（`reports/monitor-alert-payload.json`）。
 
 ```bash
 curl -sS -X POST "${RUNTIME_URL}/output" \
   -H 'Content-Type: application/json' \
-  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/monitor_alert_payload.json),\"config\":{\"path\":\"/tmp/monitor_alert_payload_saved.json\",\"format\":\"json_pretty\"}}" \
-  | jq
+  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/monitor_alert_payload.json),\"config\":{\"path\":\"reports/monitor-alert-payload.json\",\"format\":\"json\"}}" \
+  > /tmp/monitor_output_response.json
+jq . /tmp/monitor_output_response.json
 ```
 
 5. 可选：发送 Slack 通知。
@@ -83,7 +85,7 @@ curl -sS -X POST "${RUNTIME_URL}/output" \
 if [ -n "$SLACK_WEBHOOK_URL" ]; then
   curl -sS -X POST "${RUNTIME_URL}/packages/${SLACK_PKG_URL}/execute" \
     -H 'Content-Type: application/json' \
-    -d "{\"input\":{\"webhook_url\":\"${SLACK_WEBHOOK_URL}\",\"text\":\"[Maitask] monitor warning: prod-api-01 cpu=86 rt=240ms\"}}" \
+    -d "{\"input\":{\"text\":\"[Maitask] monitor warning: prod-api-01 cpu=86 rt=240ms\"},\"options\":{\"webhookUrl\":\"${SLACK_WEBHOOK_URL}\"}}" \
     > /tmp/monitor_slack_response.json
 fi
 ```
@@ -95,11 +97,18 @@ if [ -n "$SENDGRID_API_KEY" ]; then
   jq -n --arg key "$SENDGRID_API_KEY" '{
     input: {
       provider: "sendgrid",
-      api_key: $key,
       from: { email: "alerts@example.com", name: "Maitask Monitor" },
       to: [{ email: "oncall@example.com", name: "Oncall" }],
       subject: "[Maitask] Monitor warning",
-      text: "prod-api-01 exceeded threshold: cpu=86, response_time_ms=240"
+      content: {
+        text: "prod-api-01 exceeded threshold: cpu=86, response_time_ms=240"
+      }
+    },
+    options: {
+      apiKeySecret: "SENDGRID_API_KEY",
+      secrets: {
+        SENDGRID_API_KEY: $key
+      }
     }
   }' > /tmp/monitor_email_request.json
 
@@ -113,8 +122,9 @@ fi
 ## 验证
 
 ```bash
-jq -e '.success == true' /tmp/monitor_validation.json
-jq -e '.success == true' /tmp/monitor_alert_payload_saved.json
+jq -e '.success == true and .data.output.success == true' /tmp/monitor_validation.json
+jq -e '.success == true and .data.status == "sent"' /tmp/monitor_output_response.json
+jq -e '.validation.success == true and .validation.data.output.success == true and .severity == "warning"' "${OUTPUT_ROOT}/reports/monitor-alert-payload.json"
 ```
 
 ## 边界说明

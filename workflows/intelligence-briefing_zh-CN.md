@@ -99,11 +99,11 @@ API key 通过节点表单、Plane secrets 或 Runtime context 注入，不写�
 
 ## 去重
 
-`@maitask/intelligence-briefing` 会返回 `data.nextDedupeState`。跨运行去重需要保存该值，并在下次运行传入 `dedupe.seen`。没有持久化状态时，包仍会做单次运行内去重。
+`@maitask/intelligence-briefing` 会返回 `metadata.next_dedupe_state` 和 `data.items[0].data.nextDedupeState`。Runtime 会在执行边界剥离 `data.items`、`data.summary` 和 `metadata` 之外的顶层 `data.*` 字段，因此请保存 `metadata.next_dedupe_state`（或 `data.items[0].data.nextDedupeState`）并在下次运行传入 `dedupe.seen`。没有持久化状态时，包仍会做单次运行内去重。
 
 ## 验证
 
-- 爬虫节点返回 `success: true`。
-- 日报节点返回 `metadata.channel_message`（以及 `data.briefing.message`）作为发布稿，并包含来源 URL。
+- 爬虫节点返回 `success: true`，并在 `data.items` 中包含抓取条目。
+- 日报节点返回 `metadata.channel_message` 与 `data.items`（包含 `data.items[0].data.briefing.message`；Runtime 会在 `/execute` 边界剥离顶层 `data.briefing`）作为发布稿，并包含来源 URL。
 - Telegram 投递结果记录在执行输出元数据中。
 - 频道只收到一篇文章，开头不应是适配器标题、`状态` 或 `生成时间`。

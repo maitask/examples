@@ -99,11 +99,11 @@ Use a normal cron schedule, for example `0 9 * * *`, in the channel audience's t
 
 ## Deduplication
 
-`@maitask/intelligence-briefing` returns `data.nextDedupeState`. Persist that value for cross-run suppression and pass it back as `dedupe.seen`. Without stored state, the package still deduplicates inside a single run.
+`@maitask/intelligence-briefing` returns `metadata.next_dedupe_state` and `data.items[0].data.nextDedupeState`. Runtime strips extra top-level `data.*` fields outside `data.items`, `data.summary`, and `metadata` at the execution boundary, so store `metadata.next_dedupe_state` (or `data.items[0].data.nextDedupeState`) for cross-run suppression and pass it back as `dedupe.seen`. Without stored state, the package still deduplicates inside a single run.
 
 ## Verification
 
-- The crawler node returns `success: true`.
-- The Daily node returns `metadata.channel_message` (and `data.briefing.message`) as the published article, with source URLs.
+- The crawler node returns `success: true` with stories in `data.items`.
+- The Daily node returns `metadata.channel_message` and `data.items` (including `data.items[0].data.briefing.message`; Runtime strips top-level `data.briefing` at the `/execute` boundary) as the published article, with source URLs.
 - The Telegram delivery result is recorded in execution output metadata.
 - The channel receives one article. It must not start with an adapter title, `状态`, or `生成时间`.

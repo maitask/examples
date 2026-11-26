@@ -13,33 +13,40 @@
 ## 前置条件
 
 ```bash
-RUNTIME_URL="http://localhost:8080"
+RUNTIME_URL="http://127.0.0.1:18182"
 EMAIL_PKG='@maitask/email-sender'
 EMAIL_PKG_URL='@maitask%2Femail-sender'
 export SENDGRID_API_KEY="<your-sendgrid-api-key>"
 ```
 
-安装包：
+若启用了 `SERVICE_AUTH_ENABLED=true`，直接调用 Runtime HTTP API 需携带四个服务签名头（`X-Service-ID`、`X-Timestamp`、`X-Request-Nonce`、`X-Signature`），或在受鉴权部署中通过 Plane（`http://127.0.0.1:18181`）发起执行。
+
+在 Runtime 检查包是否可用（官方包由工作区或存储同步，无需通过 HTTP 安装）：
 
 ```bash
-curl -sS -X POST "${RUNTIME_URL}/packages/install" \
-  -H 'Content-Type: application/json' \
-  -d "{\"package\":\"${EMAIL_PKG}\"}" | jq
+curl -sS "${RUNTIME_URL}/packages/${EMAIL_PKG_URL}" | jq
 ```
 
 ## 步骤
 
-1. 生成请求体。
+1. 生成请求体（将 `provider` 放在 `input`，服务端策略放在 `options`，密钥通过 `options.secrets` 或 `context.secrets` 传入）。
 
 ```bash
 jq -n --arg key "$SENDGRID_API_KEY" '{
   input: {
     provider: "sendgrid",
-    api_key: $key,
     from: { email: "noreply@example.com", name: "Maitask Example" },
     to: [{ email: "receiver@example.com", name: "Receiver" }],
     subject: "Maitask Email Notification Test",
-    text: "This is a test notification from Maitask examples."
+    content: {
+      text: "This is a test notification from Maitask examples."
+    }
+  },
+  options: {
+    apiKeySecret: "SENDGRID_API_KEY",
+    secrets: {
+      SENDGRID_API_KEY: $key
+    }
   }
 }' > /tmp/email_request.json
 ```
@@ -56,8 +63,8 @@ curl -sS -X POST "${RUNTIME_URL}/packages/${EMAIL_PKG_URL}/execute" \
 ## 验证
 
 ```bash
-jq -e '.success == true' /tmp/email_response.json
-jq '.data.result' /tmp/email_response.json
+jq -e '.success == true and .data.output.success == true' /tmp/email_response.json
+jq '.data.output.data.items[0].data' /tmp/email_response.json
 ```
 
 ## 边界说明

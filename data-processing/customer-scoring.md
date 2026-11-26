@@ -13,17 +13,18 @@ Scoring flow: validate input with Runtime package, then generate deterministic s
 ## Prerequisites
 
 ```bash
-RUNTIME_URL="http://localhost:8080"
+RUNTIME_URL="http://127.0.0.1:18182"
+OUTPUT_ROOT="${MAITASK_OUTPUT_ADAPTER_ROOT:-${TMPDIR:-/tmp}/maitask-output}"
 VALIDATOR_PKG='@maitask/data-validator'
 VALIDATOR_PKG_URL='@maitask%2Fdata-validator'
 ```
 
-Install package:
+When `SERVICE_AUTH_ENABLED=true`, include the four service HMAC headers (`X-Service-ID`, `X-Timestamp`, `X-Request-Nonce`, `X-Signature`) on direct Runtime HTTP calls, or execute packages through Plane (`http://127.0.0.1:18181`).
+
+Check package availability on Runtime:
 
 ```bash
-curl -sS -X POST "${RUNTIME_URL}/packages/install" \
-  -H 'Content-Type: application/json' \
-  -d "{\"package\":\"${VALIDATOR_PKG}\"}" | jq
+curl -sS "${RUNTIME_URL}/packages/${VALIDATOR_PKG_URL}" | jq
 ```
 
 ## Steps
@@ -63,21 +64,23 @@ jq 'map(. + {
 })' /tmp/customers.json > /tmp/customer_scoring_result.json
 ```
 
-4. Persist scored output.
+4. Persist scored output under Runtime's configured file adapter root (`reports/customer-scoring-report.json`).
 
 ```bash
 curl -sS -X POST "${RUNTIME_URL}/output" \
   -H 'Content-Type: application/json' \
-  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/customer_scoring_result.json),\"config\":{\"path\":\"/tmp/customer_scoring_report.json\",\"format\":\"json_pretty\"}}" \
-  | jq
+  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/customer_scoring_result.json),\"config\":{\"path\":\"reports/customer-scoring-report.json\",\"format\":\"json\"}}" \
+  > /tmp/customer_output_response.json
+jq . /tmp/customer_output_response.json
 ```
 
 ## Verification
 
 ```bash
-jq -e '.success == true' /tmp/customer_validation.json
+jq -e '.success == true and .data.output.success == true' /tmp/customer_validation.json
 jq -e 'length > 0' /tmp/customer_scoring_result.json
-jq -e '.success == true' /tmp/customer_scoring_report.json
+jq -e '.success == true and .data.status == "sent"' /tmp/customer_output_response.json
+jq -e 'length > 0 and .[0].score != null' "${OUTPUT_ROOT}/reports/customer-scoring-report.json"
 ```
 
 ## Production Note

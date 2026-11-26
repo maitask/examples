@@ -13,17 +13,18 @@
 ## 前置条件
 
 ```bash
-RUNTIME_URL="http://localhost:8080"
+RUNTIME_URL="http://127.0.0.1:18182"
+OUTPUT_ROOT="${MAITASK_OUTPUT_ADAPTER_ROOT:-${TMPDIR:-/tmp}/maitask-output}"
 VALIDATOR_PKG='@maitask/data-validator'
 VALIDATOR_PKG_URL='@maitask%2Fdata-validator'
 ```
 
-安装包：
+若启用了 `SERVICE_AUTH_ENABLED=true`，直接调用 Runtime HTTP API 需携带四个服务签名头（`X-Service-ID`、`X-Timestamp`、`X-Request-Nonce`、`X-Signature`），或在受鉴权部署中通过 Plane（`http://127.0.0.1:18181`）发起执行。
+
+检查包：
 
 ```bash
-curl -sS -X POST "${RUNTIME_URL}/packages/install" \
-  -H 'Content-Type: application/json' \
-  -d "{\"package\":\"${VALIDATOR_PKG}\"}" | jq
+curl -sS "${RUNTIME_URL}/packages/${VALIDATOR_PKG_URL}" | jq
 ```
 
 ## 步骤
@@ -63,21 +64,23 @@ jq 'map(. + {
 })' /tmp/customers.json > /tmp/customer_scoring_result.json
 ```
 
-4. 持久化评分输出。
+4. 持久化评分输出到 Runtime 文件输出根目录（`reports/customer-scoring-report.json`）。
 
 ```bash
 curl -sS -X POST "${RUNTIME_URL}/output" \
   -H 'Content-Type: application/json' \
-  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/customer_scoring_result.json),\"config\":{\"path\":\"/tmp/customer_scoring_report.json\",\"format\":\"json_pretty\"}}" \
-  | jq
+  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/customer_scoring_result.json),\"config\":{\"path\":\"reports/customer-scoring-report.json\",\"format\":\"json\"}}" \
+  > /tmp/customer_output_response.json
+jq . /tmp/customer_output_response.json
 ```
 
 ## 验证
 
 ```bash
-jq -e '.success == true' /tmp/customer_validation.json
+jq -e '.success == true and .data.output.success == true' /tmp/customer_validation.json
 jq -e 'length > 0' /tmp/customer_scoring_result.json
-jq -e '.success == true' /tmp/customer_scoring_report.json
+jq -e '.success == true and .data.status == "sent"' /tmp/customer_output_response.json
+jq -e 'length > 0 and .[0].score != null' "${OUTPUT_ROOT}/reports/customer-scoring-report.json"
 ```
 
 ## 生产说明

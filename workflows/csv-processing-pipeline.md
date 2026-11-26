@@ -6,25 +6,28 @@ CSV pipeline example using parser + validator + file output.
 
 ## Scope
 
-- Runtime HTTP API (`:8080`)
+- Runtime HTTP API (`:18182`)
 - Packages: `@maitask/csv-parser`, `@maitask/data-validator`
 - Output adapter: `file`
 
 ## Prerequisites
 
 ```bash
-RUNTIME_URL="http://localhost:8080"
+RUNTIME_URL="http://127.0.0.1:18182"
+OUTPUT_ROOT="${MAITASK_OUTPUT_ADAPTER_ROOT:-${TMPDIR:-/tmp}/maitask-output}"
 CSV_PKG='@maitask/csv-parser'
 CSV_PKG_URL='@maitask%2Fcsv-parser'
 VALIDATOR_PKG='@maitask/data-validator'
 VALIDATOR_PKG_URL='@maitask%2Fdata-validator'
 ```
 
-Install packages:
+When `SERVICE_AUTH_ENABLED=true`, include the four service HMAC headers (`X-Service-ID`, `X-Timestamp`, `X-Request-Nonce`, `X-Signature`) on direct Runtime HTTP calls, or execute packages through Plane (`http://127.0.0.1:18181`).
+
+Check packages on Runtime:
 
 ```bash
-curl -sS -X POST "${RUNTIME_URL}/packages/install" -H 'Content-Type: application/json' -d "{\"package\":\"${CSV_PKG}\"}" | jq
-curl -sS -X POST "${RUNTIME_URL}/packages/install" -H 'Content-Type: application/json' -d "{\"package\":\"${VALIDATOR_PKG}\"}" | jq
+curl -sS "${RUNTIME_URL}/packages/${CSV_PKG_URL}" | jq
+curl -sS "${RUNTIME_URL}/packages/${VALIDATOR_PKG_URL}" | jq
 ```
 
 ## Steps
@@ -50,25 +53,27 @@ curl -sS -X POST "${RUNTIME_URL}/packages/${CSV_PKG_URL}/execute" \
 ```bash
 curl -sS -X POST "${RUNTIME_URL}/packages/${VALIDATOR_PKG_URL}/execute" \
   -H 'Content-Type: application/json' \
-  -d "{\"input\":$(jq '.data.result.rows' /tmp/csv_parse.json),\"options\":{\"validation_mode\":\"report-only\",\"required_fields\":[\"name\",\"email\",\"amount\"],\"custom_rules\":[{\"field\":\"email\",\"rule\":\"email\"},{\"field\":\"amount\",\"rule\":\"numeric\"}]}}" \
+  -d "{\"input\":$(jq '.data.output.rows // .data.output.data.rows // .data.rows' /tmp/csv_parse.json),\"options\":{\"validation_mode\":\"report-only\",\"required_fields\":[\"name\",\"email\",\"amount\"],\"custom_rules\":[{\"field\":\"email\",\"rule\":\"email\"},{\"field\":\"amount\",\"rule\":\"numeric\"}]}}" \
   > /tmp/csv_validate.json
 ```
 
-3. Persist validation response.
+3. Persist validation response under Runtime's configured file adapter root (`reports/maitask-csv-validation-report.json`).
 
 ```bash
 curl -sS -X POST "${RUNTIME_URL}/output" \
   -H 'Content-Type: application/json' \
-  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/csv_validate.json),\"config\":{\"path\":\"/tmp/maitask-csv-validation-report.json\",\"format\":\"json_pretty\"}}" \
-  | jq
+  -d "{\"adapter\":\"file\",\"data\":$(cat /tmp/csv_validate.json),\"config\":{\"path\":\"reports/maitask-csv-validation-report.json\",\"format\":\"json\"}}" \
+  > /tmp/csv_output_response.json
+jq . /tmp/csv_output_response.json
 ```
 
 ## Verification
 
 ```bash
-jq -e '.success == true' /tmp/csv_parse.json
-jq -e '.success == true' /tmp/csv_validate.json
-jq -e '.success == true' /tmp/maitask-csv-validation-report.json
+jq -e '.success == true and .data.output.success == true' /tmp/csv_parse.json
+jq -e '.success == true and .data.output.success == true' /tmp/csv_validate.json
+jq -e '.success == true and .data.status == "sent"' /tmp/csv_output_response.json
+jq -e '.success == true and .data.output.success == true' "${OUTPUT_ROOT}/reports/maitask-csv-validation-report.json"
 ```
 
 ## Limits
