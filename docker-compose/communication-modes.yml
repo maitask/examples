@@ -36,9 +36,9 @@ services:
     networks:
       - maitask
 
-  plane-frontend:
-    image: maitask/plane-frontend:latest
-    container_name: maitask-plane-frontend
+  console:
+    image: maitask/console:latest
+    container_name: maitask-console
     environment:
       VITE_PLANE_API_URL: /api
     ports:

@@ -10,14 +10,14 @@ These examples are aligned with the current responsibilities of:
 
 - `runtime`: package execution engine (native binary worker, HTTP/gRPC, output adapters)
 - `plane`: control plane (auth, package metadata, orchestration, credits/payments)
-- `plane-frontend`: console UI on top of Plane/Runtime APIs
+- `console`: console UI on top of Plane/Runtime APIs
 
 ## Capability Boundaries
 
 - Runtime package install supports registry package names only in this build.
 - Runtime is typically internal in production; Plane is the public API boundary.
 - Plane can execute packages statelessly by sending `code` and `version` inline to Runtime.
-- Frontend routes and UX are managed in `plane-frontend`; this directory only contains backend/API-oriented examples.
+- Frontend routes and UX are managed in `console`; this directory only contains backend/API-oriented examples.
 
 ## Environment Baseline
 
@@ -25,7 +25,7 @@ Start local Plane and the console against development data with
 `scripts/start-local-with-development-data.sh`. Default URLs:
 
 1. Plane API: `http://127.0.0.1:18181`
-2. Plane Frontend: `http://127.0.0.1:18180`
+2. Console UI: `http://127.0.0.1:18180`
 
 Isolated Runtime package runs use the Runtime CLI; do not treat a local Runtime
 HTTP listener as the production execution path.
@@ -62,4 +62,4 @@ printf '%s' '{"text":"name,age\nAlice,30"}' \
 
 ## Change Policy
 
-When capabilities change in `plane`, `plane-frontend`, or `runtime`, update this directory in both English and Chinese in the same commit.
+When capabilities change in `plane`, `console`, or `runtime`, update this directory in both English and Chinese in the same commit.

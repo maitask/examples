@@ -10,21 +10,21 @@
 
 - `runtime`：Package 执行引擎（原生二进制 worker、HTTP/gRPC、输出适配器）
 - `plane`：控制面（认证、包元数据、编排、credits/payments）
-- `plane-frontend`：基于 Plane/Runtime API 的控制台 UI
+- `console`：基于 Plane/Runtime API 的控制台 UI
 
 ## 能力边界
 
 - 当前 Runtime 构建仅支持通过注册表包名安装包。
 - 生产环境通常将 Runtime 置于内网，Plane 作为对外 API 边界。
 - Plane 可在执行请求中内联 `code` 与 `version`，以无状态方式驱动 Runtime。
-- 前端路由与交互归属 `plane-frontend`；本目录仅提供后端/API 导向示例。
+- 前端路由与交互归属 `console`；本目录仅提供后端/API 导向示例。
 
 ## 环境基线
 
 使用 `scripts/start-local-with-development-data.sh` 在开发数据上启动本地 Plane 和控制台。默认地址：
 
 1. Plane API：`http://127.0.0.1:18181`
-2. Plane Frontend：`http://127.0.0.1:18180`
+2. Console 控制台：`http://127.0.0.1:18180`
 
 独立的 Runtime 包验证使用 Runtime CLI；不要把本地 Runtime HTTP 监听当成生产执行路径。
 
@@ -59,4 +59,4 @@ printf '%s' '{"text":"name,age\nAlice,30"}' \
 
 ## 变更策略
 
-当 `plane`、`plane-frontend` 或 `runtime` 能力发生变化时，本目录需在同一提交中同步更新中英文文档。
+当 `plane`、`console` 或 `runtime` 能力发生变化时，本目录需在同一提交中同步更新中英文文档。
